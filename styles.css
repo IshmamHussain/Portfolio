@@ -3935,7 +3935,182 @@ img {
   }
 }
 
+/* ==========================================================================
+   RELATIVISTIC BINARY QUASAR, 3D ASTEROID BELT, LENSING SEAMS & OBSERVATORY HUD
+   ========================================================================== */
+.binary-quasar-wrapper {
+  position: absolute;
+  top: 22px;
+  right: 2.5%;
+  width: clamp(230px, 21vw, 340px);
+  height: clamp(190px, 17vw, 275px);
+  pointer-events: auto;
+  cursor: grab;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 0 42px rgba(56, 189, 248, 0.34)) drop-shadow(0 0 85px rgba(168, 85, 247, 0.24));
+  will-change: transform;
+}
 
+.binary-quasar-wrapper:active {
+  cursor: grabbing;
+}
 
+.binary-quasar-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
 
+.asteroid-belt-wrapper {
+  position: absolute;
+  top: 10px;
+  right: 2.5%;
+  width: clamp(240px, 26vw, 400px);
+  height: clamp(180px, 16vw, 240px);
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.96;
+  filter: drop-shadow(0 0 28px rgba(56, 189, 248, 0.26));
+  will-change: transform;
+}
+
+.asteroid-belt-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Gravitational Lensing Seams between Sections */
+.lensing-seam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 64px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.56;
+  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.38));
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lensing-seam.in-view {
+  opacity: 0.92;
+}
+
+.lensing-seam svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Wide-Desktop Observatory Astrometric Gutters */
+.observatory-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.obs-gutter {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: rgba(56, 189, 248, 0.58);
+  transition: opacity 0.35s ease;
+}
+
+.obs-gutter-left {
+  left: 16px;
+}
+
+.obs-gutter-right {
+  right: 16px;
+}
+
+.obs-reticle {
+  width: 24px;
+  height: 24px;
+  color: rgba(56, 189, 248, 0.72);
+}
+
+.obs-scale-ticks {
+  width: 12px;
+  height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.obs-gutter-readout {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: #7e8da4;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.obs-gutter-right .obs-gutter-readout {
+  transform: none;
+}
+
+@media (max-width: 1379px) {
+  .observatory-hud {
+    display: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  .binary-quasar-wrapper {
+    width: 190px;
+    height: 155px;
+    top: 12px;
+    right: 1%;
+    opacity: 0.75;
+  }
+
+  .asteroid-belt-wrapper {
+    width: 210px;
+    height: 140px;
+    top: 10px;
+    right: 1%;
+    opacity: 0.72;
+  }
+}
+
+@media (max-width: 768px) {
+  .binary-quasar-wrapper {
+    pointer-events: none !important;
+    width: 130px;
+    height: 110px;
+    top: 6px;
+    right: 0;
+    opacity: 0.45;
+  }
+
+  .asteroid-belt-wrapper {
+    display: none;
+  }
+
+  .lensing-seam {
+    height: 44px;
+    bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lensing-seam {
+    transition: none;
+  }
+}
 

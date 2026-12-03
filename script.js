@@ -19,6 +19,9 @@ document.addEventListener('DOMContentLoaded', () => {
   initSpiralGalaxy();
   initCartwheelGalaxy();
   initSpaceStation3D();
+  initBinaryQuasar();
+  initAsteroidBelt3D();
+  initObservatoryHudAndSeams();
   initDontClickButton();
 });
 
@@ -1462,24 +1465,24 @@ function initSpaceStarfield() {
 
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  const starColors = ['#ffffff', '#bae6fd', '#fef08a', '#7dd3fc', '#c084fc', '#e0e7ff'];
-  const starCount = Math.min(260, Math.floor((width * height) / 7500));
+  const starColors = ['#ffffff', '#e0f2fe', '#bae6fd', '#fef08a', '#7dd3fc', '#c084fc', '#e0e7ff', '#fda4af'];
+  const starCount = Math.min(280, Math.floor((width * height) / 7000));
   const stars = [];
 
   for (let i = 0; i < starCount; i++) {
-    const isBright = Math.random() < 0.12;
-    const isMid = !isBright && Math.random() < 0.28;
+    const isBright = Math.random() < 0.14;
+    const isMid = !isBright && Math.random() < 0.30;
     const layer = isBright ? 2 : (isMid ? 1 : 0);
 
     stars.push({
       x: Math.random(),
       y: Math.random(),
-      size: isBright ? Math.random() * 0.9 + 1.8 : (isMid ? Math.random() * 0.6 + 1.1 : Math.random() * 0.5 + 0.5),
-      baseAlpha: isBright ? Math.random() * 0.35 + 0.65 : (isMid ? Math.random() * 0.35 + 0.45 : Math.random() * 0.4 + 0.22),
+      size: isBright ? Math.random() * 0.95 + 1.85 : (isMid ? Math.random() * 0.6 + 1.1 : Math.random() * 0.5 + 0.5),
+      baseAlpha: isBright ? Math.random() * 0.35 + 0.65 : (isMid ? Math.random() * 0.35 + 0.45 : Math.random() * 0.38 + 0.2),
       twinkleSpeed: Math.random() * 0.025 + 0.008,
       phase: Math.random() * Math.PI * 2,
       layer,
-      hasSpike: isBright && Math.random() < 0.45,
+      hasSpike: isBright && Math.random() < 0.48,
       spikeLen: Math.random() * 5 + 6,
       color: starColors[Math.floor(Math.random() * starColors.length)],
       driftX: (Math.random() - 0.5) * 0.00004,
@@ -1491,6 +1494,9 @@ function initSpaceStarfield() {
 
   const shootingStars = [];
   let lastShootingStarTime = 0;
+
+  const grazingComets = [];
+  let lastCometTime = -6000;
 
   function spawnShootingStar(time) {
     if (shootingStars.length >= 2) return;
@@ -1511,6 +1517,29 @@ function initSpaceStarfield() {
       length,
       life: 1.0,
       decay: Math.random() * 0.0032 + 0.004
+    });
+  }
+
+  function spawnGrazingComet(time) {
+    if (grazingComets.length >= 1) return;
+    if (time - lastCometTime < 11000 + Math.random() * 6000) return;
+
+    lastCometTime = time;
+    const fromLeft = Math.random() < 0.55;
+    const startX = fromLeft ? -40 : width + 40;
+    const startY = Math.random() * (height * 0.45) + height * 0.08;
+    const angle = fromLeft ? (0.28 + Math.random() * 0.22) : (Math.PI - 0.28 - Math.random() * 0.22);
+    const speed = Math.random() * 0.45 + 0.85;
+
+    grazingComets.push({
+      x: startX,
+      y: startY,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      tailLen: Math.random() * 90 + 160,
+      life: 0,
+      maxLife: 1.0,
+      phase: 'in'
     });
   }
 
@@ -1541,10 +1570,11 @@ function initSpaceStarfield() {
     ctx.clearRect(0, 0, width, height);
 
     spawnShootingStar(curTime);
+    spawnGrazingComet(curTime);
 
     for (let i = 0; i < stars.length; i++) {
       const s = stars[i];
-      const scrollFactor = s.layer === 2 ? 0.16 : (s.layer === 1 ? 0.09 : 0.04);
+      const scrollFactor = s.layer === 2 ? 0.20 : (s.layer === 1 ? 0.10 : 0.035);
       const rawY = s.y * height - cachedScrollY * scrollFactor;
       const y = ((rawY % height) + height) % height;
       const x = s.x * width;
@@ -1619,6 +1649,65 @@ function initSpaceStarfield() {
       ctx.beginPath();
       ctx.arc(ss.x, ss.y, 1.4, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Grazing Icy Comets (slow, soft glowing coma + ion tail)
+    for (let i = grazingComets.length - 1; i >= 0; i--) {
+      const c = grazingComets[i];
+      c.x += c.vx * deltaFactor;
+      c.y += c.vy * deltaFactor;
+
+      if (c.phase === 'in') {
+        c.life = Math.min(1, c.life + 0.012 * deltaFactor);
+        if (c.life >= 1) c.phase = 'glide';
+      } else {
+        c.life -= 0.0022 * deltaFactor;
+      }
+
+      if (c.life <= 0 || c.x < -260 || c.x > width + 260 || c.y > height + 260) {
+        grazingComets.splice(i, 1);
+        continue;
+      }
+
+      const mag = Math.hypot(c.vx, c.vy) || 1;
+      const dx = c.vx / mag;
+      const dy = c.vy / mag;
+      const tailX = c.x - dx * c.tailLen;
+      const tailY = c.y - dy * c.tailLen;
+
+      // Wide faint ion tail
+      const ionGrad = ctx.createLinearGradient(tailX, tailY, c.x, c.y);
+      ionGrad.addColorStop(0, 'rgba(129, 140, 248, 0)');
+      ionGrad.addColorStop(0.55, `rgba(56, 189, 248, ${c.life * 0.18})`);
+      ionGrad.addColorStop(1, `rgba(224, 242, 254, ${c.life * 0.65})`);
+
+      ctx.save();
+      ctx.strokeStyle = ionGrad;
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tailX, tailY);
+      ctx.lineTo(c.x, c.y);
+      ctx.stroke();
+
+      // Secondary inner dust core tail
+      ctx.strokeStyle = `rgba(255, 255, 255, ${c.life * 0.5})`;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(c.x - dx * (c.tailLen * 0.48), c.y - dy * (c.tailLen * 0.48));
+      ctx.lineTo(c.x, c.y);
+      ctx.stroke();
+
+      // Soft icy coma halo
+      const comaGrad = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, 11);
+      comaGrad.addColorStop(0, `rgba(255, 255, 255, ${c.life * 0.9})`);
+      comaGrad.addColorStop(0.35, `rgba(125, 211, 252, ${c.life * 0.45})`);
+      comaGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = comaGrad;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     if (!prefersReduced.matches) {
@@ -4185,4 +4274,511 @@ function initDontClickButton() {
     }, 460);
   });
 }
+
+
+/* ==========================================================================
+   RELATIVISTIC BINARY QUASAR (#projects flank)
+   ========================================================================== */
+
+function initBinaryQuasar() {
+  const canvas = document.getElementById('binary-quasar-canvas');
+  const wrapper = document.getElementById('binary-quasar-wrapper');
+  if (!canvas || !wrapper) return;
+
+  const ctx = canvas.getContext('2d');
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const width = canvas.width;
+  const height = canvas.height;
+  const cx = width / 2;
+  const cy = height / 2;
+
+  let isVisible = false;
+  let animId = null;
+  let lastTime = 0;
+
+  let orbitPhase = 0.6;
+  let diskTilt = 0.42;
+  let diskAngle = -0.32;
+  let velAngle = 0;
+  let isDragging = false;
+  let lastDragX = 0;
+  let lastDragY = 0;
+  let cursorPullX = 0;
+  let cursorPullY = 0;
+
+  const accretionDust = [];
+  for (let i = 0; i < 64; i++) {
+    const r = 28 + Math.random() * 88;
+    accretionDust.push({
+      r,
+      theta: Math.random() * Math.PI * 2,
+      speed: (0.012 + Math.random() * 0.014) * (58 / r),
+      size: Math.random() * 1.6 + 0.7,
+      hue: Math.random() < 0.55 ? '56, 189, 248' : (Math.random() < 0.75 ? '168, 85, 247' : '244, 63, 94'),
+      alpha: Math.random() * 0.55 + 0.25
+    });
+  }
+
+  wrapper.addEventListener('pointerdown', (e) => {
+    isDragging = true;
+    lastDragX = e.clientX;
+    lastDragY = e.clientY;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (isDragging) {
+      const dx = e.clientX - lastDragX;
+      const dy = e.clientY - lastDragY;
+      lastDragX = e.clientX;
+      lastDragY = e.clientY;
+      velAngle += dx * 0.003;
+      diskTilt = Math.max(0.22, Math.min(0.75, diskTilt + dy * 0.002));
+    }
+    if (!isVisible) return;
+    const rect = wrapper.getBoundingClientRect();
+    const rx = (e.clientX - (rect.left + rect.width / 2)) / 240;
+    const ry = (e.clientY - (rect.top + rect.height / 2)) / 240;
+    cursorPullX = Math.max(-12, Math.min(12, rx * 9));
+    cursorPullY = Math.max(-12, Math.min(12, ry * 9));
+  }, { passive: true });
+
+  window.addEventListener('pointerup', () => { isDragging = false; });
+  window.addEventListener('pointercancel', () => { isDragging = false; });
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      isVisible = entry.isIntersecting;
+      if (isVisible && !animId && !prefersReduced.matches) {
+        lastTime = 0;
+        animId = requestAnimationFrame(render);
+      } else if (!isVisible && animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+    });
+  }, { rootMargin: '140px' });
+
+  observer.observe(wrapper);
+
+  function drawFrame(deltaFactor) {
+    ctx.clearRect(0, 0, width, height);
+
+    orbitPhase += 0.018 * deltaFactor;
+    diskAngle += velAngle * deltaFactor;
+    velAngle *= Math.pow(0.92, deltaFactor);
+
+    const drawCx = cx + cursorPullX;
+    const drawCy = cy + cursorPullY;
+
+    ctx.save();
+    ctx.translate(drawCx, drawCy);
+    ctx.rotate(diskAngle);
+
+    // 1. Relativistic twin light jets perpendicular to disk plane
+    const jetGradTop = ctx.createLinearGradient(0, 0, 0, -145);
+    jetGradTop.addColorStop(0, 'rgba(56, 189, 248, 0.62)');
+    jetGradTop.addColorStop(0.45, 'rgba(168, 85, 247, 0.28)');
+    jetGradTop.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = jetGradTop;
+    ctx.beginPath();
+    ctx.moveTo(-5, 0);
+    ctx.lineTo(-22, -145);
+    ctx.lineTo(22, -145);
+    ctx.lineTo(5, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    const jetGradBot = ctx.createLinearGradient(0, 0, 0, 145);
+    jetGradBot.addColorStop(0, 'rgba(168, 85, 247, 0.55)');
+    jetGradBot.addColorStop(0.5, 'rgba(56, 189, 248, 0.24)');
+    jetGradBot.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = jetGradBot;
+    ctx.beginPath();
+    ctx.moveTo(-5, 0);
+    ctx.lineTo(-20, 145);
+    ctx.lineTo(20, 145);
+    ctx.lineTo(5, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // 2. Tilted translucent accretion rings
+    for (let ring = 0; ring < 3; ring++) {
+      const rx = 56 + ring * 26;
+      const ry = rx * diskTilt;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = ring === 0
+        ? 'rgba(56, 189, 248, 0.56)'
+        : (ring === 1 ? 'rgba(168, 85, 247, 0.4)' : 'rgba(244, 63, 94, 0.28)');
+      ctx.lineWidth = ring === 0 ? 2.2 : 1.4;
+      ctx.stroke();
+    }
+
+    // 3. Swirling accretion dust particles
+    for (let i = 0; i < accretionDust.length; i++) {
+      const p = accretionDust[i];
+      p.theta += p.speed * deltaFactor;
+      const px = Math.cos(p.theta) * p.r;
+      const py = Math.sin(p.theta) * p.r * diskTilt;
+      ctx.fillStyle = `rgba(${p.hue}, ${p.alpha})`;
+      ctx.beginPath();
+      ctx.arc(px, py, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 4. Binary orbital cores (Primary cyan-white + Companion violet-rose)
+    const sep = 21;
+    const x1 = Math.cos(orbitPhase) * sep;
+    const y1 = Math.sin(orbitPhase) * sep * diskTilt;
+    const x2 = -Math.cos(orbitPhase) * (sep * 0.85);
+    const y2 = -Math.sin(orbitPhase) * (sep * 0.85) * diskTilt;
+
+    const cores = [
+      { x: x1, y: y1, r: 10.5, inner: '#ffffff', mid: 'rgba(56, 189, 248, 0.88)', outer: 'rgba(56, 189, 248, 0)' },
+      { x: x2, y: y2, r: 8.5, inner: '#fdf4ff', mid: 'rgba(168, 85, 247, 0.84)', outer: 'rgba(244, 63, 94, 0)' }
+    ];
+
+    for (let c = 0; c < cores.length; c++) {
+      const core = cores[c];
+      const g = ctx.createRadialGradient(core.x, core.y, 0, core.x, core.y, core.r * 2.5);
+      g.addColorStop(0, core.inner);
+      g.addColorStop(0.34, core.mid);
+      g.addColorStop(1, core.outer);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(core.x, core.y, core.r * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function render(time) {
+    if (!isVisible && !prefersReduced.matches) {
+      animId = null;
+      return;
+    }
+
+    const now = time || performance.now();
+    let deltaFactor = 1;
+    if (!lastTime) {
+      lastTime = now;
+    } else {
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+      deltaFactor = dt * 60;
+    }
+
+    drawFrame(deltaFactor);
+
+    if (!prefersReduced.matches && isVisible) {
+      animId = requestAnimationFrame(render);
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && animId) {
+      cancelAnimationFrame(animId);
+      animId = null;
+    } else if (!document.hidden && isVisible && !prefersReduced.matches && !animId) {
+      lastTime = 0;
+      animId = requestAnimationFrame(render);
+    }
+  });
+
+  // Paint frame 0 immediately so jump-scrolls or initial snapshots aren't empty
+  drawFrame(0);
+}
+
+
+/* ==========================================================================
+   3D TUMBLING ASTEROID BELT (#skills flank, software 3D projected icosahedra)
+   ========================================================================== */
+
+function initAsteroidBelt3D() {
+  const canvas = document.getElementById('asteroid-belt-canvas');
+  const wrapper = document.getElementById('asteroid-belt-wrapper');
+  if (!canvas || !wrapper) return;
+
+  const ctx = canvas.getContext('2d');
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const width = canvas.width;
+  const height = canvas.height;
+  const cx = width / 2;
+  const cy = height / 2;
+
+  // Build unit icosahedron topology (12 vertices, 20 outward-wound faces)
+  const PHI = (1 + Math.sqrt(5)) / 2;
+  const rawVerts = [
+    [-1,  PHI, 0], [ 1,  PHI, 0], [-1, -PHI, 0], [ 1, -PHI, 0],
+    [ 0, -1,  PHI], [ 0,  1,  PHI], [ 0, -1, -PHI], [ 0,  1, -PHI],
+    [ PHI, 0, -1], [ PHI, 0,  1], [-PHI, 0, -1], [-PHI, 0,  1]
+  ].map(([x, y, z]) => {
+    const len = Math.hypot(x, y, z);
+    return [x / len, y / len, z / len];
+  });
+
+  const rawFaces = [
+    [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
+    [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+    [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+    [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
+  ].map(([a, b, c]) => {
+    const v0 = rawVerts[a];
+    const v1 = rawVerts[b];
+    const v2 = rawVerts[c];
+    const ux = v1[0] - v0[0], uy = v1[1] - v0[1], uz = v1[2] - v0[2];
+    const vx = v2[0] - v0[0], vy = v2[1] - v0[1], vz = v2[2] - v0[2];
+    const nx = uy * vz - uz * vy;
+    const ny = uz * vx - ux * vz;
+    const nz = ux * vy - uy * vx;
+    const centroidDot = nx * (v0[0] + v1[0] + v2[0]) + ny * (v0[1] + v1[1] + v2[1]) + nz * (v0[2] + v1[2] + v2[2]);
+    return centroidDot >= 0 ? [a, b, c] : [a, c, b];
+  });
+
+  // 16 jagged low-poly asteroids arranged along a gentle sweeping horizontal S-arc
+  const asteroids = [];
+  for (let i = 0; i < 16; i++) {
+    const t = (i / 15) * 2 - 1;
+    const radius = 11 + (i % 4) * 5.2 + Math.random() * 4;
+    const verts = rawVerts.map(([vx, vy, vz], idx) => {
+      const wobble = 0.78 + ((idx * 17 + i * 31) % 10) * 0.05;
+      return [vx * radius * wobble, vy * radius * wobble * 0.88, vz * radius * wobble];
+    });
+
+    asteroids.push({
+      verts,
+      baseX: t * 145 + (Math.random() - 0.5) * 22,
+      baseY: Math.sin(t * 1.9) * 34 + (Math.random() - 0.5) * 26,
+      z: (Math.random() - 0.5) * 80,
+      rx: Math.random() * Math.PI * 2,
+      ry: Math.random() * Math.PI * 2,
+      rz: Math.random() * Math.PI * 2,
+      vrx: (Math.random() - 0.5) * 0.015,
+      vry: (Math.random() - 0.5) * 0.018,
+      vrz: (Math.random() - 0.5) * 0.01,
+      floatPhase: Math.random() * Math.PI * 2
+    });
+  }
+
+  // Micro-silicate belt dust grains
+  const specks = [];
+  for (let i = 0; i < 32; i++) {
+    const t = Math.random() * 2 - 1;
+    specks.push({
+      x: t * 170 + (Math.random() - 0.5) * 24,
+      y: Math.sin(t * 1.9) * 36 + (Math.random() - 0.5) * 44,
+      r: Math.random() * 1.3 + 0.5,
+      phase: Math.random() * Math.PI * 2,
+      tint: i % 3 === 0 ? '168, 85, 247' : '56, 189, 248'
+    });
+  }
+
+  let scrollBoost = 0;
+  let lastScrollY = window.scrollY;
+  window.addEventListener('scroll', () => {
+    const dy = window.scrollY - lastScrollY;
+    lastScrollY = window.scrollY;
+    scrollBoost = Math.max(-0.07, Math.min(0.07, dy * 0.0006));
+  }, { passive: true });
+
+  // Normalized key & rim light vectors matching cyan/violet space palette
+  const keyLight = [-0.54, -0.62, 0.57];
+  const rimLight = [0.68, 0.45, 0.58];
+  const focal = 420;
+
+  function drawFrame(timeSec, deltaFactor) {
+    ctx.clearRect(0, 0, width, height);
+    scrollBoost *= Math.pow(0.93, Math.max(deltaFactor, 0.1));
+
+    // Belt dust flecks
+    for (let i = 0; i < specks.length; i++) {
+      const s = specks[i];
+      const alpha = 0.25 + 0.25 * Math.sin(timeSec * 1.4 + s.phase);
+      ctx.fillStyle = `rgba(${s.tint}, ${alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(cx + s.x, cy + s.y + Math.sin(timeSec * 0.7 + s.phase) * 3, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Painter's sort asteroids far-to-near
+    const ordered = asteroids.slice().sort((a, b) => a.z - b.z);
+
+    for (let i = 0; i < ordered.length; i++) {
+      const a = ordered[i];
+      if (deltaFactor > 0) {
+        a.rx += (a.vrx + scrollBoost) * deltaFactor;
+        a.ry += a.vry * deltaFactor;
+        a.rz += a.vrz * deltaFactor;
+      }
+
+      const ox = a.baseX + Math.cos(timeSec * 0.65 + a.floatPhase) * 3.2;
+      const oy = a.baseY + Math.sin(timeSec * 0.85 + a.floatPhase) * 4.5;
+
+      const cosX = Math.cos(a.rx), sinX = Math.sin(a.rx);
+      const cosY = Math.cos(a.ry), sinY = Math.sin(a.ry);
+      const cosZ = Math.cos(a.rz), sinZ = Math.sin(a.rz);
+
+      const transformed = a.verts.map(([vx, vy, vz]) => {
+        // Rotate X
+        const y1 = vy * cosX - vz * sinX;
+        const z1 = vy * sinX + vz * cosX;
+        // Rotate Y
+        const x2 = vx * cosY + z1 * sinY;
+        const z2 = -vx * sinY + z1 * cosY;
+        // Rotate Z
+        const x3 = x2 * cosZ - y1 * sinZ;
+        const y3 = x2 * sinZ + y1 * cosZ;
+        const persp = focal / (focal - (a.z + z2));
+        return [cx + (ox + x3) * persp, cy + (oy + y3) * persp, x3, y3, z2];
+      });
+
+      const visibleFaces = [];
+      for (let f = 0; f < rawFaces.length; f++) {
+        const [i0, i1, i2] = rawFaces[f];
+        const p0 = transformed[i0];
+        const p1 = transformed[i1];
+        const p2 = transformed[i2];
+
+        const ux = p1[2] - p0[2], uy = p1[3] - p0[3], uz = p1[4] - p0[4];
+        const vx = p2[2] - p0[2], vy = p2[3] - p0[3], vz = p2[4] - p0[4];
+        const nx = uy * vz - uz * vy;
+        const ny = uz * vx - ux * vz;
+        const nz = ux * vy - uy * vx;
+
+        if (nz <= 0) continue; // Back-face cull
+
+        const nLen = Math.hypot(nx, ny, nz) || 1;
+        const lx = nx / nLen, ly = ny / nLen, lz = nz / nLen;
+        const keyDot = Math.max(0, lx * keyLight[0] + ly * keyLight[1] + lz * keyLight[2]);
+        const rimDot = Math.max(0, lx * rimLight[0] + ly * rimLight[1] + lz * rimLight[2]);
+        const avgZ = (p0[4] + p1[4] + p2[4]) / 3;
+
+        visibleFaces.push({ p0, p1, p2, keyDot, rimDot, avgZ });
+      }
+
+      visibleFaces.sort((fa, fb) => fa.avgZ - fb.avgZ);
+
+      for (let f = 0; f < visibleFaces.length; f++) {
+        const { p0, p1, p2, keyDot, rimDot } = visibleFaces[f];
+        const r = Math.min(255, Math.round(22 + keyDot * 46 + rimDot * 82));
+        const g = Math.min(255, Math.round(32 + keyDot * 124 + rimDot * 48));
+        const b = Math.min(255, Math.round(50 + keyDot * 168 + rimDot * 124));
+
+        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+        ctx.strokeStyle = keyDot > 0.38 ? 'rgba(125, 211, 252, 0.34)' : 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 0.65;
+        ctx.beginPath();
+        ctx.moveTo(p0[0], p0[1]);
+        ctx.lineTo(p1[0], p1[1]);
+        ctx.lineTo(p2[0], p2[1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+  }
+
+  let isVisible = false;
+  let animId = null;
+  let lastTime = 0;
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      isVisible = entry.isIntersecting;
+      if (isVisible && !animId && !prefersReduced.matches) {
+        lastTime = 0;
+        animId = requestAnimationFrame(animate);
+      } else if (!isVisible && animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+    });
+  }, { rootMargin: '150px' });
+
+  observer.observe(wrapper);
+
+  function animate(time) {
+    if (!isVisible && !prefersReduced.matches) {
+      animId = null;
+      return;
+    }
+
+    const now = time || performance.now();
+    let deltaFactor = 1;
+    if (!lastTime) {
+      lastTime = now;
+    } else {
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+      deltaFactor = dt * 60;
+    }
+
+    drawFrame(now * 0.001, deltaFactor);
+
+    if (!prefersReduced.matches && isVisible) {
+      animId = requestAnimationFrame(animate);
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && animId) {
+      cancelAnimationFrame(animId);
+      animId = null;
+    } else if (!document.hidden && isVisible && !prefersReduced.matches && !animId) {
+      lastTime = 0;
+      animId = requestAnimationFrame(animate);
+    }
+  });
+
+  // Paint frame 0 immediately so jump-scrolls or initial snapshots aren't empty
+  drawFrame(0, 0);
+}
+
+
+/* ==========================================================================
+   GRAVITATIONAL LENSING SEAMS & OBSERVATORY GUTTER TELEMETRY
+   ========================================================================== */
+
+function initObservatoryHudAndSeams() {
+  const coordsEl = document.getElementById('observatory-hud-coords');
+  const seams = document.querySelectorAll('.lensing-seam');
+  const sections = document.querySelectorAll('section[id]');
+
+  const sectorCoords = {
+    intro: "RA 05h 34m · DEC +22° 01' · M1",
+    about: "RA 00h 42m · DEC +41° 16' · M31",
+    projects: "RA 19h 58m · DEC +35° 12' · CYG X-1",
+    skills: "RA 17h 45m · DEC -29° 00' · SGR A*",
+    certificates: "RA 05h 14m · DEC -08° 12' · RIGEL",
+    contact: "RA 00h 37m · DEC -33° 42' · ESO 350"
+  };
+
+  if (coordsEl && sections.length) {
+    const hudObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const id = entry.target.getAttribute('id');
+          if (sectorCoords[id]) {
+            coordsEl.textContent = sectorCoords[id];
+          }
+        }
+      });
+    }, { rootMargin: '-35% 0px -45% 0px', threshold: 0 });
+
+    sections.forEach((sec) => hudObserver.observe(sec));
+  }
+
+  if (seams.length) {
+    const seamObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        entry.target.classList.toggle('in-view', entry.isIntersecting);
+      });
+    }, { rootMargin: '40px 0px', threshold: 0.1 });
+
+    seams.forEach((seam) => seamObserver.observe(seam));
+  }
+}
+
 
