@@ -4896,7 +4896,7 @@ function initMagnetosphereHalo() {
 function initSupernovaVeils() {
   const specs = [
     { id: 'supernova-veil-left-canvas', wrapperId: 'supernova-veil-left', cxRatio: 0.36, cyRatio: 0.46, dir: 1 },
-    { id: 'supernova-veil-right-canvas', wrapperId: 'supernova-veil-right', cxRatio: 0.64, cyRatio: 0.42, dir: -1 }
+    { id: 'supernova-veil-right-canvas', wrapperId: 'supernova-veil-right', cxRatio: 0.72, cyRatio: 0.48, dir: -1 }
   ];
 
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
