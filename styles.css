@@ -2824,9 +2824,16 @@ img {
   height: 100%;
   z-index: 1;
 }
+#about {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
 .section-bg-about {
   position: absolute;
   inset: 0;
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 .spacetime-grid-mesh {
@@ -3538,8 +3545,9 @@ img {
 
 .distant-spiral-galaxy {
   position: absolute;
-  top: 36%;
-  right: 2%;
+  top: auto;
+  bottom: 4%;
+  right: 3%;
   width: 230px;
   height: 170px;
   pointer-events: auto;
@@ -3987,10 +3995,10 @@ img {
 
 .magnetosphere-halo-wrapper {
   position: absolute;
-  top: 6%;
-  right: 2%;
-  width: clamp(240px, 24vw, 390px);
-  height: clamp(230px, 23vw, 370px);
+  top: -36px;
+  right: 2.5%;
+  width: clamp(230px, 22vw, 350px);
+  height: clamp(220px, 21vw, 335px);
   pointer-events: none;
   z-index: 1;
   opacity: 0.94;
