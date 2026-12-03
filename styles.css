@@ -3940,8 +3940,8 @@ img {
    ========================================================================== */
 .binary-quasar-wrapper {
   position: absolute;
-  top: 22px;
-  right: 2.5%;
+  top: 26px;
+  left: 2.5%;
   width: clamp(230px, 21vw, 340px);
   height: clamp(190px, 17vw, 275px);
   pointer-events: none;
@@ -3999,7 +3999,7 @@ img {
 
 .supernova-veil-wrapper {
   position: absolute;
-  top: 6px;
+  top: 16px;
   width: clamp(210px, 24vw, 380px);
   height: clamp(180px, 20vw, 320px);
   pointer-events: none;
@@ -4009,11 +4009,13 @@ img {
 }
 
 .supernova-veil-left {
-  left: -1.5%;
+  top: auto;
+  bottom: 10%;
+  left: 2.5%;
 }
 
 .supernova-veil-right {
-  right: -1%;
+  right: 2.5%;
 }
 
 /* Gravitational Lensing Seams between Sections */
@@ -4108,7 +4110,7 @@ img {
     width: 190px;
     height: 155px;
     top: 12px;
-    right: 1%;
+    left: 1%;
     opacity: 0.75;
   }
 
@@ -4141,7 +4143,7 @@ img {
     width: 130px;
     height: 110px;
     top: 6px;
-    right: 0;
+    left: 0;
     opacity: 0.45;
   }
 
