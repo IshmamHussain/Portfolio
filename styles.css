@@ -3978,6 +3978,44 @@ img {
   display: block;
 }
 
+.magnetosphere-halo-wrapper {
+  position: absolute;
+  top: 6%;
+  right: 2%;
+  width: clamp(240px, 24vw, 390px);
+  height: clamp(230px, 23vw, 370px);
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.94;
+  will-change: transform;
+}
+
+.magnetosphere-halo-canvas,
+.supernova-veil-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.supernova-veil-wrapper {
+  position: absolute;
+  top: 6px;
+  width: clamp(210px, 24vw, 380px);
+  height: clamp(180px, 20vw, 320px);
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.92;
+  will-change: transform;
+}
+
+.supernova-veil-left {
+  left: -1.5%;
+}
+
+.supernova-veil-right {
+  right: -1%;
+}
+
 /* Gravitational Lensing Seams between Sections */
 .lensing-seam {
   position: absolute;
@@ -4081,6 +4119,20 @@ img {
     right: 1%;
     opacity: 0.72;
   }
+
+  .magnetosphere-halo-wrapper {
+    width: 220px;
+    height: 210px;
+    top: 4%;
+    right: 0;
+    opacity: 0.72;
+  }
+
+  .supernova-veil-wrapper {
+    width: 200px;
+    height: 170px;
+    opacity: 0.72;
+  }
 }
 
 @media (max-width: 768px) {
@@ -4093,8 +4145,25 @@ img {
     opacity: 0.45;
   }
 
-  .asteroid-belt-wrapper {
+  .asteroid-belt-wrapper,
+  .supernova-veil-left {
     display: none;
+  }
+
+  .magnetosphere-halo-wrapper {
+    width: 170px;
+    height: 165px;
+    top: 2%;
+    right: -18px;
+    opacity: 0.42;
+  }
+
+  .supernova-veil-right {
+    width: 165px;
+    height: 140px;
+    top: 4px;
+    right: -12px;
+    opacity: 0.5;
   }
 
   .lensing-seam {

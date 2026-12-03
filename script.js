@@ -22,6 +22,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initBinaryQuasar();
   initAsteroidBelt3D();
   initObservatoryHudAndSeams();
+  initMagnetosphereHalo();
+  initSupernovaVeils();
   initDontClickButton();
 });
 
@@ -4742,6 +4744,271 @@ function initObservatoryHudAndSeams() {
 
     seams.forEach((seam) => seamObserver.observe(seam));
   }
+}
+
+
+/* ==========================================================================
+   MAGNETOSPHERE BOW SHOCK & DYSON HALO (#about flank)
+   ========================================================================== */
+
+function initMagnetosphereHalo() {
+  const canvas = document.getElementById('magnetosphere-halo-canvas');
+  const wrapper = document.getElementById('magnetosphere-halo-wrapper');
+  if (!canvas || !wrapper) return;
+
+  const ctx = canvas.getContext('2d');
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const width = canvas.width;
+  const height = canvas.height;
+  const cx = width * 0.52;
+  const cy = height * 0.52;
+
+  const windParticles = [];
+  for (let i = 0; i < 42; i++) {
+    windParticles.push({
+      angle: -0.95 + (i % 14) * 0.145,
+      radius: 48 + Math.random() * 126,
+      speed: 0.002 + Math.random() * 0.004,
+      size: (i % 3) * 0.55 + 0.8,
+      emerald: i % 4 === 0,
+      alpha: 0.35 + Math.random() * 0.35
+    });
+  }
+
+  let ringPhase = 0;
+  let isVisible = false;
+  let animId = null;
+  let lastTime = 0;
+
+  function drawFrame(deltaFactor) {
+    ctx.clearRect(0, 0, width, height);
+    ringPhase += 0.006 * deltaFactor;
+
+    const coreGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 165);
+    coreGrad.addColorStop(0, 'rgba(224, 242, 254, 0.94)');
+    coreGrad.addColorStop(0.08, 'rgba(56, 189, 248, 0.52)');
+    coreGrad.addColorStop(0.35, 'rgba(129, 140, 248, 0.16)');
+    coreGrad.addColorStop(1, 'rgba(2, 4, 8, 0)');
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 165, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.42);
+
+    // Nested magnetosphere bow-shock arcs
+    for (let i = 0; i < 6; i++) {
+      const r = 46 + i * 23;
+      ctx.beginPath();
+      ctx.ellipse(i * 9.5, 0, r * 1.18, r * 0.78, 0, -Math.PI * 0.68, Math.PI * 0.68);
+      ctx.strokeStyle = i < 3
+        ? `rgba(56, 189, 248, ${(0.48 - i * 0.08).toFixed(2)})`
+        : `rgba(129, 140, 248, ${(0.34 - (i - 3) * 0.07).toFixed(2)})`;
+      ctx.lineWidth = i === 0 ? 1.8 : 1.1;
+      ctx.setLineDash(i % 2 === 1 ? [5, 7] : []);
+      ctx.stroke();
+    }
+
+    // Inner Dyson segmented telemetry ring rotating serenely
+    ctx.rotate(ringPhase);
+    ctx.beginPath();
+    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.62)';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([8, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Solar wind flecks streaming calmly along magnetic streamlines
+    for (let i = 0; i < windParticles.length; i++) {
+      const p = windParticles[i];
+      p.radius += p.speed * 60 * deltaFactor;
+      if (p.radius > 176) p.radius = 46;
+      const px = cx + Math.cos(p.angle - 0.42) * p.radius;
+      const py = cy + Math.sin(p.angle - 0.42) * p.radius * 0.74;
+      ctx.fillStyle = p.emerald
+        ? `rgba(52, 211, 153, ${p.alpha})`
+        : `rgba(56, 189, 248, ${p.alpha})`;
+      ctx.beginPath();
+      ctx.arc(px, py, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      isVisible = entry.isIntersecting;
+      if (isVisible && !animId && !prefersReduced.matches) {
+        lastTime = 0;
+        animId = requestAnimationFrame(render);
+      } else if (!isVisible && animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+    });
+  }, { rootMargin: '140px' });
+
+  observer.observe(wrapper);
+
+  function render(time) {
+    if (!isVisible && !prefersReduced.matches) {
+      animId = null;
+      return;
+    }
+
+    const now = time || performance.now();
+    let deltaFactor = 1;
+    if (!lastTime) {
+      lastTime = now;
+    } else {
+      deltaFactor = Math.min((now - lastTime) / 1000, 0.1) * 60;
+      lastTime = now;
+    }
+
+    drawFrame(deltaFactor);
+
+    if (!prefersReduced.matches && isVisible) {
+      animId = requestAnimationFrame(render);
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && animId) {
+      cancelAnimationFrame(animId);
+      animId = null;
+    } else if (!document.hidden && isVisible && !prefersReduced.matches && !animId) {
+      lastTime = 0;
+      animId = requestAnimationFrame(render);
+    }
+  });
+
+  drawFrame(0);
+}
+
+
+/* ==========================================================================
+   SUPERNOVA FILAMENT VEILS & NEUTRON PULSE (#certificates corners)
+   ========================================================================== */
+
+function initSupernovaVeils() {
+  const specs = [
+    { id: 'supernova-veil-left-canvas', wrapperId: 'supernova-veil-left', cxRatio: 0.36, cyRatio: 0.46, dir: 1 },
+    { id: 'supernova-veil-right-canvas', wrapperId: 'supernova-veil-right', cxRatio: 0.64, cyRatio: 0.42, dir: -1 }
+  ];
+
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const states = [];
+
+  specs.forEach((spec) => {
+    const canvas = document.getElementById(spec.id);
+    const wrapper = document.getElementById(spec.wrapperId);
+    if (!canvas || !wrapper) return;
+
+    const ctx = canvas.getContext('2d');
+    const state = {
+      canvas,
+      wrapper,
+      ctx,
+      cx: canvas.width * spec.cxRatio,
+      cy: canvas.height * spec.cyRatio,
+      dir: spec.dir,
+      isVisible: false
+    };
+    states.push(state);
+  });
+
+  if (!states.length) return;
+
+  function drawVeil(state, timeSec) {
+    const { ctx, canvas, cx, cy, dir } = state;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const pulse = 1 + Math.sin(timeSec * 1.05 + (dir > 0 ? 0 : 1.7)) * 0.08;
+    const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, 185 * pulse);
+    g.addColorStop(0, 'rgba(224, 242, 254, 0.92)');
+    g.addColorStop(0.07, 'rgba(56, 189, 248, 0.46)');
+    g.addColorStop(0.32, 'rgba(168, 85, 247, 0.16)');
+    g.addColorStop(0.7, 'rgba(251, 191, 36, 0.06)');
+    g.addColorStop(1, 'rgba(2, 4, 8, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 185 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (let f = 0; f < 16; f++) {
+      const sway = Math.sin(timeSec * 0.45 + f * 0.7) * 0.035;
+      const a0 = dir * (0.2 + f * 0.22) + sway;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.bezierCurveTo(
+        cx + Math.cos(a0) * 52, cy + Math.sin(a0) * 40,
+        cx + Math.cos(a0 + 0.35 * dir) * 108, cy + Math.sin(a0 - 0.25) * 86,
+        cx + Math.cos(a0 - 0.15) * 168, cy + Math.sin(a0 + 0.3) * 128
+      );
+      ctx.strokeStyle = f % 3 === 0
+        ? 'rgba(251, 191, 36, 0.24)'
+        : (f % 2 === 0 ? 'rgba(56, 189, 248, 0.34)' : 'rgba(168, 85, 247, 0.28)');
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    }
+
+    // Crisp pinpoint neutron core
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 2.8 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  let animId = null;
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      const targetState = states.find((s) => s.wrapper === entry.target);
+      if (targetState) targetState.isVisible = entry.isIntersecting;
+    });
+    const anyVisible = states.some((s) => s.isVisible);
+    if (anyVisible && !animId && !prefersReduced.matches) {
+      animId = requestAnimationFrame(render);
+    } else if (!anyVisible && animId) {
+      cancelAnimationFrame(animId);
+      animId = null;
+    }
+  }, { rootMargin: '150px' });
+
+  states.forEach((s) => {
+    observer.observe(s.wrapper);
+    drawVeil(s, 0);
+  });
+
+  function render(time) {
+    const anyVisible = states.some((s) => s.isVisible);
+    if (!anyVisible && !prefersReduced.matches) {
+      animId = null;
+      return;
+    }
+
+    const timeSec = (time || 0) * 0.001;
+    states.forEach((s) => {
+      if (s.isVisible) drawVeil(s, timeSec);
+    });
+
+    if (!prefersReduced.matches && anyVisible) {
+      animId = requestAnimationFrame(render);
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    const anyVisible = states.some((s) => s.isVisible);
+    if (document.hidden && animId) {
+      cancelAnimationFrame(animId);
+      animId = null;
+    } else if (!document.hidden && anyVisible && !prefersReduced.matches && !animId) {
+      animId = requestAnimationFrame(render);
+    }
+  });
 }
 
 
