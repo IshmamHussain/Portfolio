@@ -3959,16 +3959,23 @@ img {
   display: block;
 }
 
+#skills {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
 .asteroid-belt-wrapper {
   position: absolute;
-  top: 10px;
-  right: 2.5%;
-  width: clamp(240px, 26vw, 400px);
-  height: clamp(180px, 16vw, 240px);
+  top: -170px;
+  bottom: -170px;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: calc(100% + 340px);
   pointer-events: none;
   z-index: 1;
-  opacity: 0.96;
-  filter: drop-shadow(0 0 28px rgba(56, 189, 248, 0.26));
+  opacity: 0.86;
+  filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.2));
   will-change: transform;
 }
 
@@ -4119,11 +4126,10 @@ img {
   }
 
   .asteroid-belt-wrapper {
-    width: 210px;
-    height: 140px;
-    top: 10px;
-    right: 1%;
-    opacity: 0.72;
+    top: -120px;
+    bottom: -120px;
+    height: calc(100% + 240px);
+    opacity: 0.68;
   }
 
   .magnetosphere-halo-wrapper {

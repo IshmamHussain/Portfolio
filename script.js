@@ -4468,10 +4468,28 @@ function initAsteroidBelt3D() {
   const ctx = canvas.getContext('2d');
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  const width = canvas.width;
-  const height = canvas.height;
-  const cx = width / 2;
-  const cy = height / 2;
+  let width = wrapper.clientWidth || 1440;
+  let height = wrapper.clientHeight || 1200;
+  let cx = width / 2;
+  let cy = height / 2;
+
+  function syncCanvasSize() {
+    const w = wrapper.clientWidth || window.innerWidth || 1440;
+    const h = wrapper.clientHeight || 1200;
+    if (w !== width || h !== height) {
+      width = w;
+      height = h;
+      canvas.width = w;
+      canvas.height = h;
+      cx = w / 2;
+      cy = h / 2;
+    }
+  }
+  syncCanvasSize();
+  window.addEventListener('resize', () => {
+    syncCanvasSize();
+    drawFrame(performance.now() * 0.001, 0);
+  }, { passive: true });
 
   // Build unit icosahedron topology (12 vertices, 20 outward-wound faces)
   const PHI = (1 + Math.sqrt(5)) / 2;
@@ -4502,40 +4520,58 @@ function initAsteroidBelt3D() {
     return centroidDot >= 0 ? [a, b, c] : [a, c, b];
   });
 
-  // 16 jagged low-poly asteroids arranged along a gentle sweeping horizontal S-arc
-  const asteroids = [];
-  for (let i = 0; i < 16; i++) {
-    const t = (i / 15) * 2 - 1;
-    const radius = 11 + (i % 4) * 5.2 + Math.random() * 4;
+  // 26 wide-spaced jagged asteroids across the horizontal field + spilling into adjacent sections
+  // Normalized anchor coordinates [xNorm (0..1), yNorm (0..1), zDepth (-120..40), radius]
+  const beltLayout = [
+    // Upper spill into #projects lower margin & upper #skills header band
+    [0.06, 0.07, -30, 12], [0.16, 0.13, 15, 16], [0.27, 0.06, -55, 10],
+    [0.42, 0.11, 10, 14], [0.56, 0.16, -20, 13], [0.68, 0.09, 25, 17],
+    [0.79, 0.15, -40, 11], [0.89, 0.12, 20, 18], [0.95, 0.06, -15, 12],
+    // Open header right flank & wide horizontal sweep across #skills
+    [0.04, 0.24, 10, 15], [0.93, 0.23, 30, 19], [0.76, 0.26, -60, 10],
+    [0.07, 0.44, -25, 14], [0.96, 0.41, 15, 15], [0.34, 0.36, -80, 9],
+    [0.64, 0.49, -85, 9], [0.05, 0.67, 20, 16], [0.95, 0.63, -35, 13],
+    // Lower spill across #skills bottom into #certificates upper margin
+    [0.11, 0.87, -20, 13], [0.23, 0.93, 18, 16], [0.38, 0.88, -45, 11],
+    [0.52, 0.94, 5, 14], [0.66, 0.86, -50, 10], [0.78, 0.92, 22, 17],
+    [0.88, 0.88, -15, 12], [0.94, 0.94, 12, 14]
+  ];
+
+  const asteroids = beltLayout.map(([xNorm, yNorm, z, radius], i) => {
     const verts = rawVerts.map(([vx, vy, vz], idx) => {
       const wobble = 0.78 + ((idx * 17 + i * 31) % 10) * 0.05;
       return [vx * radius * wobble, vy * radius * wobble * 0.88, vz * radius * wobble];
     });
 
-    asteroids.push({
+    return {
       verts,
-      baseX: t * 145 + (Math.random() - 0.5) * 22,
-      baseY: Math.sin(t * 1.9) * 34 + (Math.random() - 0.5) * 26,
-      z: (Math.random() - 0.5) * 80,
-      rx: Math.random() * Math.PI * 2,
-      ry: Math.random() * Math.PI * 2,
-      rz: Math.random() * Math.PI * 2,
-      vrx: (Math.random() - 0.5) * 0.015,
-      vry: (Math.random() - 0.5) * 0.018,
-      vrz: (Math.random() - 0.5) * 0.01,
-      floatPhase: Math.random() * Math.PI * 2
-    });
-  }
+      xNorm,
+      yNorm,
+      z,
+      rx: (i * 1.1) % (Math.PI * 2),
+      ry: (i * 1.7) % (Math.PI * 2),
+      rz: (i * 0.7) % (Math.PI * 2),
+      vrx: ((i % 2 === 0 ? 1 : -1) * (0.004 + (i % 5) * 0.0014)),
+      vry: ((i % 3 === 0 ? 1 : -1) * (0.005 + (i % 4) * 0.0016)),
+      vrz: ((i % 2 === 1 ? 1 : -1) * (0.003 + (i % 3) * 0.001)),
+      floatPhase: i * 0.65,
+      alpha: Math.max(0.54, Math.min(0.95, 0.78 + z * 0.0025))
+    };
+  });
 
-  // Micro-silicate belt dust grains
+  // 72 wide-field silicate belt dust grains spanning full horizontal & spill range
   const specks = [];
-  for (let i = 0; i < 32; i++) {
-    const t = Math.random() * 2 - 1;
+  for (let i = 0; i < 72; i++) {
+    const band = i % 3;
+    const xNorm = ((i * 0.137 + 0.04) % 0.94) + 0.03;
+    const yNorm = band === 0
+      ? 0.04 + ((i * 0.071) % 0.22)
+      : (band === 1 ? 0.28 + ((i * 0.113) % 0.52) : 0.82 + ((i * 0.053) % 0.15));
     specks.push({
-      x: t * 170 + (Math.random() - 0.5) * 24,
-      y: Math.sin(t * 1.9) * 36 + (Math.random() - 0.5) * 44,
-      r: Math.random() * 1.3 + 0.5,
-      phase: Math.random() * Math.PI * 2,
+      xNorm,
+      yNorm,
+      r: (i % 3) * 0.45 + 0.65,
+      phase: i * 0.5,
       tint: i % 3 === 0 ? '168, 85, 247' : '56, 189, 248'
     });
   }
@@ -4545,25 +4581,25 @@ function initAsteroidBelt3D() {
   window.addEventListener('scroll', () => {
     const dy = window.scrollY - lastScrollY;
     lastScrollY = window.scrollY;
-    scrollBoost = Math.max(-0.07, Math.min(0.07, dy * 0.0006));
+    scrollBoost = Math.max(-0.04, Math.min(0.04, dy * 0.00045));
   }, { passive: true });
 
   // Normalized key & rim light vectors matching cyan/violet space palette
   const keyLight = [-0.54, -0.62, 0.57];
   const rimLight = [0.68, 0.45, 0.58];
-  const focal = 420;
+  const focal = 520;
 
   function drawFrame(timeSec, deltaFactor) {
     ctx.clearRect(0, 0, width, height);
     scrollBoost *= Math.pow(0.93, Math.max(deltaFactor, 0.1));
 
-    // Belt dust flecks
+    // Wide belt dust flecks
     for (let i = 0; i < specks.length; i++) {
       const s = specks[i];
-      const alpha = 0.25 + 0.25 * Math.sin(timeSec * 1.4 + s.phase);
+      const alpha = 0.2 + 0.22 * Math.sin(timeSec * 1.2 + s.phase);
       ctx.fillStyle = `rgba(${s.tint}, ${alpha.toFixed(2)})`;
       ctx.beginPath();
-      ctx.arc(cx + s.x, cy + s.y + Math.sin(timeSec * 0.7 + s.phase) * 3, s.r, 0, Math.PI * 2);
+      ctx.arc(s.xNorm * width, s.yNorm * height + Math.sin(timeSec * 0.6 + s.phase) * 4, s.r, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -4578,25 +4614,23 @@ function initAsteroidBelt3D() {
         a.rz += a.vrz * deltaFactor;
       }
 
-      const ox = a.baseX + Math.cos(timeSec * 0.65 + a.floatPhase) * 3.2;
-      const oy = a.baseY + Math.sin(timeSec * 0.85 + a.floatPhase) * 4.5;
+      const ox = a.xNorm * width + Math.cos(timeSec * 0.55 + a.floatPhase) * 4.5;
+      const oy = a.yNorm * height + Math.sin(timeSec * 0.72 + a.floatPhase) * 6;
 
       const cosX = Math.cos(a.rx), sinX = Math.sin(a.rx);
       const cosY = Math.cos(a.ry), sinY = Math.sin(a.ry);
       const cosZ = Math.cos(a.rz), sinZ = Math.sin(a.rz);
+      const depthScale = focal / (focal - a.z);
 
       const transformed = a.verts.map(([vx, vy, vz]) => {
-        // Rotate X
         const y1 = vy * cosX - vz * sinX;
         const z1 = vy * sinX + vz * cosX;
-        // Rotate Y
         const x2 = vx * cosY + z1 * sinY;
         const z2 = -vx * sinY + z1 * cosY;
-        // Rotate Z
         const x3 = x2 * cosZ - y1 * sinZ;
         const y3 = x2 * sinZ + y1 * cosZ;
-        const persp = focal / (focal - (a.z + z2));
-        return [cx + (ox + x3) * persp, cy + (oy + y3) * persp, x3, y3, z2];
+        const persp = depthScale * (focal / (focal - z2));
+        return [ox + x3 * persp, oy + y3 * persp, x3, y3, z2];
       });
 
       const visibleFaces = [];
@@ -4612,7 +4646,7 @@ function initAsteroidBelt3D() {
         const ny = uz * vx - ux * vz;
         const nz = ux * vy - uy * vx;
 
-        if (nz <= 0) continue; // Back-face cull
+        if (nz <= 0) continue;
 
         const nLen = Math.hypot(nx, ny, nz) || 1;
         const lx = nx / nLen, ly = ny / nLen, lz = nz / nLen;
@@ -4625,6 +4659,8 @@ function initAsteroidBelt3D() {
 
       visibleFaces.sort((fa, fb) => fa.avgZ - fb.avgZ);
 
+      ctx.save();
+      ctx.globalAlpha = a.alpha;
       for (let f = 0; f < visibleFaces.length; f++) {
         const { p0, p1, p2, keyDot, rimDot } = visibleFaces[f];
         const r = Math.min(255, Math.round(22 + keyDot * 46 + rimDot * 82));
@@ -4642,6 +4678,7 @@ function initAsteroidBelt3D() {
         ctx.fill();
         ctx.stroke();
       }
+      ctx.restore();
     }
   }
 
