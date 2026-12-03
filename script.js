@@ -4297,14 +4297,8 @@ function initBinaryQuasar() {
   let lastTime = 0;
 
   let orbitPhase = 0.6;
-  let diskTilt = 0.42;
-  let diskAngle = -0.32;
-  let velAngle = 0;
-  let isDragging = false;
-  let lastDragX = 0;
-  let lastDragY = 0;
-  let cursorPullX = 0;
-  let cursorPullY = 0;
+  const diskTilt = 0.42;
+  const diskAngle = -0.32;
 
   const accretionDust = [];
   for (let i = 0; i < 64; i++) {
@@ -4318,32 +4312,6 @@ function initBinaryQuasar() {
       alpha: Math.random() * 0.55 + 0.25
     });
   }
-
-  wrapper.addEventListener('pointerdown', (e) => {
-    isDragging = true;
-    lastDragX = e.clientX;
-    lastDragY = e.clientY;
-  });
-
-  window.addEventListener('pointermove', (e) => {
-    if (isDragging) {
-      const dx = e.clientX - lastDragX;
-      const dy = e.clientY - lastDragY;
-      lastDragX = e.clientX;
-      lastDragY = e.clientY;
-      velAngle += dx * 0.003;
-      diskTilt = Math.max(0.22, Math.min(0.75, diskTilt + dy * 0.002));
-    }
-    if (!isVisible) return;
-    const rect = wrapper.getBoundingClientRect();
-    const rx = (e.clientX - (rect.left + rect.width / 2)) / 240;
-    const ry = (e.clientY - (rect.top + rect.height / 2)) / 240;
-    cursorPullX = Math.max(-12, Math.min(12, rx * 9));
-    cursorPullY = Math.max(-12, Math.min(12, ry * 9));
-  }, { passive: true });
-
-  window.addEventListener('pointerup', () => { isDragging = false; });
-  window.addEventListener('pointercancel', () => { isDragging = false; });
 
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
@@ -4364,14 +4332,9 @@ function initBinaryQuasar() {
     ctx.clearRect(0, 0, width, height);
 
     orbitPhase += 0.018 * deltaFactor;
-    diskAngle += velAngle * deltaFactor;
-    velAngle *= Math.pow(0.92, deltaFactor);
-
-    const drawCx = cx + cursorPullX;
-    const drawCy = cy + cursorPullY;
 
     ctx.save();
-    ctx.translate(drawCx, drawCy);
+    ctx.translate(cx, cy);
     ctx.rotate(diskAngle);
 
     // 1. Relativistic twin light jets perpendicular to disk plane

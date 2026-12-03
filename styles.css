@@ -3944,18 +3944,13 @@ img {
   right: 2.5%;
   width: clamp(230px, 21vw, 340px);
   height: clamp(190px, 17vw, 275px);
-  pointer-events: auto;
-  cursor: grab;
+  pointer-events: none;
   z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   filter: drop-shadow(0 0 42px rgba(56, 189, 248, 0.34)) drop-shadow(0 0 85px rgba(168, 85, 247, 0.24));
   will-change: transform;
-}
-
-.binary-quasar-wrapper:active {
-  cursor: grabbing;
 }
 
 .binary-quasar-canvas {
