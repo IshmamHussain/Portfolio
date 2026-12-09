@@ -29,6 +29,9 @@
 
 
   <header class="site-header">
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
     <nav class="nav-wrapper" aria-label="Main Navigation">
       <a href="#intro" class="brand-logo" aria-label="Portfolio Homepage">
         <span>Portfolio</span>
@@ -92,6 +95,10 @@
               <span class="hero-greeting-fancy">Hey there,</span>
               <span class="hero-name-fancy">I'm <br>Ishmam Hussain Chowdhury</span>
             </h1>
+
+            <p class="hero-desc">
+              Full-stack &amp; AI engineer building production Next.js, Node.js, and Gemini-powered web applications.
+            </p>
 
             <div class="hero-actions">
               <a href="#projects" class="btn btn-primary">
@@ -278,11 +285,16 @@
           </p>
         </div>
 
-
+        <div class="project-filters" role="group" aria-label="Filter projects by stack or focus">
+          <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">All <span class="filter-count">5</span></button>
+          <button type="button" class="filter-btn" data-filter="nextjs" aria-pressed="false">Next.js &amp; TS <span class="filter-count">3</span></button>
+          <button type="button" class="filter-btn" data-filter="node-mysql" aria-pressed="false">Node &amp; MySQL <span class="filter-count">2</span></button>
+          <button type="button" class="filter-btn" data-filter="ai-payments" aria-pressed="false">AI &amp; Payments <span class="filter-count">2</span></button>
+        </div>
 
         <div class="projects-grid">
 
-          <article class="project-card" data-category="ai-web">
+          <article class="project-card" data-category="ai-web node-mysql ai-payments">
             <div class="project-media">
               <img src="assets/images/project-bandup.png" alt="BandUp AI IELTS preparation application dashboard"
                 width="1024" height="483" loading="lazy" decoding="async">
@@ -302,8 +314,7 @@
                 <span class="tech-tag">Express.js</span>
                 <span class="tech-tag">MySQL</span>
                 <span class="tech-tag">Gemini AI</span>
-                <span class="tech-tag">Tailwind CSS</span>
-                <span class="tech-tag">Vanilla JS</span>
+                <span class="tech-tag tech-tag-more" title="Tailwind CSS, Vanilla JS">+2</span>
               </div>
 
               <div class="project-actions">
@@ -311,12 +322,13 @@
                   class="btn btn-primary btn-sm">Live Demo ↗</a>
                 <a href="https://github.com/IshmamHussain/BandUp" target="_blank" rel="noopener noreferrer"
                   class="btn btn-secondary btn-sm">GitHub Repo ↗</a>
+                <button type="button" class="btn btn-ghost btn-sm" data-project-trigger="bandup">Details</button>
               </div>
             </div>
           </article>
 
 
-          <article class="project-card" data-category="academic">
+          <article class="project-card" data-category="academic node-mysql">
             <div class="project-media">
               <img src="assets/images/project-noteshub.png"
                 alt="University Notes Hub lecture slide and study resource platform" width="1024" height="485"
@@ -337,8 +349,7 @@
                 <span class="tech-tag">Node.js</span>
                 <span class="tech-tag">Express REST</span>
                 <span class="tech-tag">MySQL</span>
-                <span class="tech-tag">Glassmorphic CSS</span>
-                <span class="tech-tag">Vercel</span>
+                <span class="tech-tag tech-tag-more" title="Glassmorphic CSS, Vercel">+2</span>
               </div>
 
               <div class="project-actions">
@@ -346,12 +357,13 @@
                   class="btn btn-primary btn-sm">Live Demo ↗</a>
                 <a href="https://github.com/IshmamHussain/University-Notes-Hub" target="_blank"
                   rel="noopener noreferrer" class="btn btn-secondary btn-sm">GitHub Repo ↗</a>
+                <button type="button" class="btn btn-ghost btn-sm" data-project-trigger="noteshub">Details</button>
               </div>
             </div>
           </article>
 
 
-          <article class="project-card" data-category="ecommerce">
+          <article class="project-card" data-category="ecommerce nextjs">
             <div class="project-media">
               <img src="assets/images/project-bazaardor.png"
                 alt="BazarDor Daily Commodity Market Price Tracker web application" width="1024" height="731"
@@ -371,9 +383,8 @@
                 <span class="tech-tag">Next.js 16</span>
                 <span class="tech-tag">React 19</span>
                 <span class="tech-tag">TypeScript</span>
-                <span class="tech-tag">Tailwind CSS</span>
                 <span class="tech-tag">MongoDB</span>
-                <span class="tech-tag">Better-Auth</span>
+                <span class="tech-tag tech-tag-more" title="Tailwind CSS, Better-Auth">+2</span>
               </div>
 
               <div class="project-actions">
@@ -381,12 +392,13 @@
                   class="btn btn-primary btn-sm">Live Demo ↗</a>
                 <a href="https://github.com/IshmamHussain/Bazaar-Dor" target="_blank" rel="noopener noreferrer"
                   class="btn btn-secondary btn-sm">GitHub Repo ↗</a>
+                <button type="button" class="btn btn-ghost btn-sm" data-project-trigger="bazaardor">Details</button>
               </div>
             </div>
           </article>
 
 
-          <article class="project-card" data-category="marketplace">
+          <article class="project-card" data-category="marketplace nextjs">
             <div class="project-media">
               <img src="assets/images/project-studiospace.jpg"
                 alt="StudioSpace peer-to-peer creative studio and production soundstage sharing platform" width="1024"
@@ -406,9 +418,8 @@
                 <span class="tech-tag">Next.js 16</span>
                 <span class="tech-tag">React 19</span>
                 <span class="tech-tag">TypeScript</span>
-                <span class="tech-tag">Tailwind CSS</span>
                 <span class="tech-tag">MongoDB</span>
-                <span class="tech-tag">Better-Auth</span>
+                <span class="tech-tag tech-tag-more" title="Tailwind CSS, Better-Auth">+2</span>
               </div>
 
               <div class="project-actions">
@@ -416,12 +427,13 @@
                   class="btn btn-primary btn-sm">Live Demo ↗</a>
                 <a href="https://github.com/IshmamHussain/StudioSpace-Client" target="_blank"
                   rel="noopener noreferrer" class="btn btn-secondary btn-sm">GitHub Repo ↗</a>
+                <button type="button" class="btn btn-ghost btn-sm" data-project-trigger="studiospace">Details</button>
               </div>
             </div>
           </article>
 
 
-          <article class="project-card" data-category="booking">
+          <article class="project-card is-span-full" data-category="booking nextjs ai-payments">
             <div class="project-media">
               <img src="assets/images/project-salonbook.png"
                 alt="SalonBook French Maison salon appointment booking platform with Stripe checkout" width="1280"
@@ -441,11 +453,8 @@
                 <span class="tech-tag">Next.js 16</span>
                 <span class="tech-tag">React 19</span>
                 <span class="tech-tag">TypeScript</span>
-                <span class="tech-tag">Tailwind CSS v4</span>
-                <span class="tech-tag">Express 5</span>
-                <span class="tech-tag">MongoDB</span>
-                <span class="tech-tag">Better-Auth</span>
                 <span class="tech-tag">Stripe</span>
+                <span class="tech-tag tech-tag-more" title="Tailwind CSS v4, Express 5, MongoDB, Better-Auth">+4</span>
               </div>
 
               <div class="project-actions">
@@ -453,6 +462,7 @@
                   class="btn btn-primary btn-sm">Live Demo ↗</a>
                 <a href="https://github.com/IshmamHussain/SalonBook-Client" target="_blank"
                   rel="noopener noreferrer" class="btn btn-secondary btn-sm">GitHub Repo ↗</a>
+                <button type="button" class="btn btn-ghost btn-sm" data-project-trigger="salonbook">Details</button>
               </div>
             </div>
           </article>
@@ -498,7 +508,8 @@
 
       <div class="container">
         <div class="section-header">
-          <h2 class="section-badge section-badge-title">Skills &amp; Technical Stack</h2>
+          <div class="section-badge">Skills &amp; Technical Stack</div>
+          <h2 class="section-title">Core languages, frameworks &amp; cloud tooling.</h2>
           <p class="section-subtitle">
             Technologies, frameworks, and modern tools utilized to build responsive, robust, and scalable web
             applications.
@@ -1296,7 +1307,8 @@
 
       <div class="container">
         <div class="section-header">
-          <h2 class="section-badge section-badge-title">Certificates &amp; Credentials</h2>
+          <div class="section-badge">Certificates &amp; Credentials</div>
+          <h2 class="section-title">Verified training &amp; conference research.</h2>
           <p class="section-subtitle">
             Academic milestones, certifications, and technical qualifications.
           </p>

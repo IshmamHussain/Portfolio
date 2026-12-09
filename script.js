@@ -32,14 +32,22 @@ function initNavbarScroll() {
   const header = document.querySelector('.site-header');
   const navLinks = document.querySelectorAll('.nav-link');
   const sections = document.querySelectorAll('section[id]');
+  const progressBar = document.getElementById('scroll-progress-bar');
 
-  window.addEventListener('scroll', () => {
-    if (window.scrollY > 40) {
-      header.classList.add('scrolled');
-    } else {
-      header.classList.remove('scrolled');
+  function updateScrollState() {
+    if (header) {
+      header.classList.toggle('scrolled', window.scrollY > 40);
     }
-  }, { passive: true });
+    if (progressBar) {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+      progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+  }
+
+  window.addEventListener('scroll', updateScrollState, { passive: true });
+  window.addEventListener('resize', updateScrollState, { passive: true });
+  updateScrollState();
 
   const observerOptions = {
     root: null,
@@ -245,28 +253,42 @@ function initNavbarRotatingMoon() {
 
 function initProjectFilters() {
   const filterBtns = document.querySelectorAll('.filter-btn');
-  const projectCards = document.querySelectorAll('.project-card');
+  const projectCards = Array.from(document.querySelectorAll('.project-card'));
 
-  if (!filterBtns.length) return;
+  if (!filterBtns.length || !projectCards.length) return;
+
+  function applyFilter(category) {
+    const visibleCards = [];
+
+    projectCards.forEach(card => {
+      card.classList.remove('is-span-full');
+      const tokens = (card.getAttribute('data-category') || '').split(/\s+/).filter(Boolean);
+      const matches = category === 'all' || tokens.includes(category);
+      card.classList.toggle('is-hidden', !matches);
+      if (matches) {
+        visibleCards.push(card);
+      }
+    });
+
+    if (visibleCards.length > 1 && visibleCards.length % 2 === 1) {
+      visibleCards[visibleCards.length - 1].classList.add('is-span-full');
+    }
+  }
 
   filterBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-      filterBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      const category = btn.getAttribute('data-filter');
-
-      projectCards.forEach(card => {
-        const cardCategory = card.getAttribute('data-category');
-        if (category === 'all' || cardCategory === category) {
-          card.style.display = 'flex';
-          card.style.animation = 'fadeIn 0.3s ease-out';
-        } else {
-          card.style.display = 'none';
-        }
+      filterBtns.forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
       });
+      btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
+
+      applyFilter(btn.getAttribute('data-filter') || 'all');
     });
   });
+
+  applyFilter('all');
 }
 
 
@@ -1046,21 +1068,42 @@ function initPlanetary3DSystem() {
     return new THREE.CanvasTexture(c);
   }
 
+  let sharedRenderer = null;
+  try {
+    sharedRenderer = new THREE.WebGLRenderer({
+      alpha: true,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    sharedRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    sharedRenderer.setClearColor(0x000000, 0);
+  } catch (_) {
+    return;
+  }
+
+  let curRendererW = 0;
+  let curRendererH = 0;
+
+  function paintPlanet(inst) {
+    if (!inst.ctx2d || !sharedRenderer) return;
+    if (inst.width !== curRendererW || inst.height !== curRendererH) {
+      sharedRenderer.setSize(inst.width, inst.height, false);
+      curRendererW = inst.width;
+      curRendererH = inst.height;
+    }
+    sharedRenderer.render(inst.scene, inst.camera);
+    inst.ctx2d.clearRect(0, 0, inst.width, inst.height);
+    inst.ctx2d.drawImage(sharedRenderer.domElement, 0, 0, inst.width, inst.height);
+  }
+
   const instances = canvasList.map(canvas => {
     const type = canvas.dataset.planet || 'hero';
     const section = canvas.closest('section') || canvas.parentElement;
     const parentSystem = canvas.closest('.planet-system');
     const width = canvas.width;
     const height = canvas.height;
-
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      alpha: true,
-      antialias: true,
-      powerPreference: 'high-performance'
-    });
-    renderer.setSize(width, height, false);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    const ctx2d = canvas.getContext('2d');
+    if (!ctx2d) return null;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
@@ -1175,9 +1218,11 @@ function initPlanetary3DSystem() {
 
     const inst = {
       canvas,
+      ctx2d,
+      width,
+      height,
       section,
       parentSystem,
-      renderer,
       scene,
       camera,
       planetMesh,
@@ -1295,7 +1340,7 @@ function initPlanetary3DSystem() {
     canvas.addEventListener('pointercancel', onPointerUp);
 
     return inst;
-  });
+  }).filter(Boolean);
 
   const instanceMap = new Map();
   instances.forEach(inst => {
@@ -1424,7 +1469,7 @@ function initPlanetary3DSystem() {
         inst.parentSystem.style.transform = `translate3d(0, ${translateY.toFixed(1)}px, 0)`;
       }
 
-      inst.renderer.render(inst.scene, inst.camera);
+      paintPlanet(inst);
     });
 
     if (!prefersReduced.matches) {
@@ -1447,12 +1492,13 @@ function initPlanetary3DSystem() {
 
   document.addEventListener('visibilitychange', handleVisibilityChange);
 
-  if (prefersReduced.matches) {
-    instances.forEach(inst => {
-      inst.isVisible = true;
-      inst.renderer.render(inst.scene, inst.camera);
-    });
-  } else {
+  // Paint initial frame synchronously so every planet renders cleanly from frame 0
+  instances.forEach(inst => {
+    if (prefersReduced.matches) inst.isVisible = true;
+    paintPlanet(inst);
+  });
+
+  if (!prefersReduced.matches) {
     animId = requestAnimationFrame(render);
   }
 }
