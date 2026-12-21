@@ -323,20 +323,20 @@ const PROJECT_DETAILS = {
     demoUrl: 'https://university-notes-hub.vercel.app',
     githubUrl: 'https://github.com/IshmamHussain/University-Notes-Hub'
   },
-  'bazaardor': {
-    title: 'BazarDor — Daily Market Price Tracker & Marketplace',
-    tag: 'Next.js 16 • React 19 • TypeScript • MongoDB • Tailwind CSS • Better-Auth',
-    description: 'BazarDor is a modern, high-performance web platform designed to track and compare daily market prices of essential commodities in Bangladesh with live updates, interactive tickers, and demographic market analysis.',
+  'meridianmd': {
+    title: 'MeridianMD — Telehealth & Specialist Care Platform',
+    tag: 'Next.js 16 • React 19 • TypeScript • Express 5 • MongoDB Atlas • Better-Auth • Stripe • AI Triage',
+    description: 'MeridianMD connects patients with BMDC-verified medical specialists, private clinics, and diagnostic centers—unifying AI-assisted symptom triage, collision-proof appointment scheduling, Stripe Checkout payments, and digital prescription delivery across three role-based portals.',
     highlights: [
-      'Built with Next.js 16 App Router and React 19 for instantaneous server-side rendering, SEO, and fast client navigation.',
-      'Live auto-scrolling marquee ticker below the navbar streaming real-time commodity price fluctuations and trends.',
-      'Category-based filtering across essential groceries (Rice, Dal, Oil, Vegetables, Fish, Meat, Eggs, Spices) with Bengali numeric sorting.',
-      'Protected product analytics detailing minimum, maximum, and average commodity prices across divisions and local bazaars.',
-      'Full authentication suite powered by Better-Auth and MongoDB Atlas supporting credentials and OAuth 2.0 social sign-in.'
+      'Compound specialist discovery (/specialists) with multi-field filtering by department, city, fee range, and In-Person/Online mode backed by server-side pagination.',
+      'AI Health Assistant (/ai-assistant) delivering structured symptom triage with urgency indicators, clinical safety disclaimers, and live clickable matches to verified specialists.',
+      'Atomic slot-collision prevention on confirmed bookings paired with Stripe Checkout & webhook verification and downloadable PDF consultation invoices and digital prescriptions (jsPDF).',
+      'Three role-based portals powered by Better-Auth (Email/Password + Google OAuth) and JWT RBAC middleware for Patients, Medical Specialists, and Platform Administrators.',
+      'MongoDB aggregation analytics pipelines ($match/$group/$project) powering operator earnings, consultation metrics, and admin medical license verification workflows.'
     ],
-    metrics: 'Real-Time Price Ticker • MongoDB Atlas Caching • Deployed on Vercel',
-    demoUrl: 'https://bazaar-dor.vercel.app',
-    githubUrl: 'https://github.com/IshmamHussain/Bazaar-Dor'
+    metrics: '3 Role-Based Portals • AI Symptom Triage • Stripe & PDF Prescriptions • Deployed on Vercel',
+    demoUrl: 'https://meridian-md-client.vercel.app/',
+    githubUrl: 'https://github.com/IshmamHussain/MeridianMD-Client'
   },
   'studiospace': {
     title: 'StudioSpace — Peer-to-Peer Creative Studio Marketplace',
